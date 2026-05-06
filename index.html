@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Just This — 就做这一件</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   JUST THIS — Interactive MVP
+   行动是最好的指南针。
+   ============================================================ */
+
+:root {
+  --bg: #F5F3EF;
+  --ink: #2D2D2D;
+  --muted: #9A9A95;
+  --surface: #FAFAF8;
+  --accent: #7A9E9F;
+  --accent-hover: #6B8E8F;
+  --border: #E2DFDA;
+  --red: #C75C5C;
+  --orange: #D4915E;
+  --yellow: #C9B458;
+  --green: #7A9E7A;
+  --radius: 14px;
+  --transition: 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%; width: 100%;
+  overflow: hidden;
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* === App Container === */
+#app {
+  width: 100%; height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+/* === Screen System === */
+.screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 60px 28px 40px;
+  opacity: 0;
+  transform: translateY(30px);
+  pointer-events: none;
+  transition: opacity var(--transition), transform var(--transition);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.screen.active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: all;
+}
+.screen.exit-up {
+  opacity: 0;
+  transform: translateY(-30px);
+  pointer-events: none;
+}
+
+/* === Logo === */
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 48px; flex-shrink: 0;
+}
+.logo svg { width: 28px; height: 28px; }
+.logo span { font-size: 17px; font-weight: 400; color: var(--ink); letter-spacing: 0.01em; }
+
+/* === Typography === */
+h2.screen-title {
+  font-size: 26px; font-weight: 500; line-height: 1.35;
+  margin-bottom: 6px; letter-spacing: -0.01em;
+}
+p.screen-sub {
+  font-size: 14px; color: var(--muted); margin-bottom: 28px;
+  line-height: 1.5;
+}
+
+/* === Buttons === */
+.btn-primary {
+  width: 100%; height: 52px;
+  background: var(--accent); border: none; border-radius: 12px;
+  color: white; font-family: inherit; font-size: 15px; font-weight: 500;
+  letter-spacing: 0.02em; cursor: pointer;
+  transition: background 0.2s, transform 0.15s, opacity 0.2s;
+  flex-shrink: 0;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled {
+  background: var(--border); color: var(--muted); cursor: not-allowed;
+  transform: none;
+}
+
+.btn-outline {
+  width: 100%; height: 52px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500;
+  cursor: pointer; transition: background 0.2s, transform 0.15s;
+  flex-shrink: 0;
+}
+.btn-outline:hover { background: var(--bg); }
+.btn-outline:active { transform: scale(0.98); }
+
+.btn-text {
+  background: none; border: none; color: var(--muted);
+  font-family: inherit; font-size: 13px; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: var(--border);
+  transition: color 0.2s;
+}
+.btn-text:hover { color: var(--ink); }
+
+/* === Loading Spinner === */
+.spinner {
+  width: 24px; height: 24px;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   SCREEN 1: DUMP
+   ============================================================ */
+#dump-screen .input-area {
+  flex: 1; display: flex; flex-direction: column;
+  margin-bottom: 12px;
+}
+#dump-screen textarea {
+  width: 100%; flex: 1; min-height: 120px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px 18px;
+  font-family: inherit; font-size: 15px; line-height: 1.9;
+  color: var(--ink); resize: none; outline: none;
+  transition: border-color 0.2s;
+}
+#dump-screen textarea::placeholder { color: var(--muted); }
+#dump-screen textarea:focus { border-color: var(--accent); }
+
+.input-hint {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; color: var(--muted); margin-top: 8px;
+}
+.input-hint kbd {
+  font-family: inherit; font-size: 11px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; padding: 1px 6px;
+}
+
+.input-controls {
+  display: flex; gap: 10px; margin-top: 14px;
+  flex-shrink: 0;
+}
+
+.voice-btn {
+  width: 52px; height: 52px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.2s; position: relative;
+  overflow: hidden;
+}
+.voice-btn:hover { border-color: var(--accent); color: var(--accent); }
+.voice-btn.recording {
+  background: var(--red); border-color: var(--red); color: white;
+  animation: pulse-record 1.5s ease-in-out infinite;
+}
+@keyframes pulse-record {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(199, 92, 92, 0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(199, 92, 92, 0); }
+}
+.voice-btn svg { width: 20px; height: 20px; }
+
+.input-controls .btn-primary { flex: 1; }
+
+/* ============================================================
+   SCREEN 2: LOADING
+   ============================================================ */
+#loading-screen {
+  justify-content: center; align-items: center; text-align: center;
+}
+#loading-screen .loading-text {
+  font-size: 15px; color: var(--muted); margin-top: 20px;
+}
+
+/* ============================================================
+   SCREEN 3: CLARITY
+   ============================================================ */
+.matrix {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; margin-bottom: 20px; flex-shrink: 0;
+}
+.quadrant {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px; min-height: 80px;
+  transition: transform 0.2s;
+}
+.quadrant:hover { transform: translateY(-1px); }
+
+.q-header {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.05em;
+  margin-bottom: 10px; text-transform: uppercase;
+}
+.q-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+}
+.q-urgent-high .q-dot { background: var(--red); }
+.q-urgent-high .q-header { color: var(--red); }
+.q-urgent-low .q-dot { background: var(--orange); }
+.q-urgent-low .q-header { color: var(--orange); }
+.q-noturgent-high .q-dot { background: var(--yellow); }
+.q-noturgent-high .q-header { color: var(--yellow); }
+.q-noturgent-low .q-dot { background: var(--green); }
+.q-noturgent-low .q-header { color: var(--green); }
+
+.chip {
+  font-size: 13px; padding: 6px 10px;
+  background: var(--bg); border-radius: 8px;
+  margin-bottom: 5px; color: var(--ink);
+  cursor: pointer; transition: all 0.2s;
+  border: 1.5px solid transparent;
+}
+.chip:hover { border-color: var(--accent); }
+.chip:last-child { margin-bottom: 0; }
+.chip.recommended {
+  border-color: var(--accent); font-weight: 500;
+  background: rgba(122, 158, 159, 0.08);
+}
+
+.rec-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px;
+  text-align: center; flex-shrink: 0;
+  margin-top: auto;
+}
+.rec-label {
+  font-size: 11px; font-weight: 500; color: var(--muted);
+  letter-spacing: 0.08em; margin-bottom: 8px; text-transform: uppercase;
+}
+.rec-task { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+.rec-reason { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+/* ============================================================
+   SCREEN 4: PUSH
+   ============================================================ */
+#push-screen {
+  justify-content: center; align-items: center; text-align: center;
+}
+.task-badge {
+  font-size: 12px; font-weight: 500; color: var(--muted);
+  letter-spacing: 0.06em; text-transform: uppercase;
+  margin-bottom: 28px;
+}
+
+.step-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 32px 24px;
+  width: 100%; margin-bottom: 28px;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.step-card.entering {
+  opacity: 0; transform: translateY(15px);
+}
+
+.step-action {
+  font-size: 20px; font-weight: 500; line-height: 1.45;
+  margin-bottom: 12px; color: var(--ink);
+}
+.step-relief {
+  font-size: 14px; color: var(--muted); line-height: 1.5;
+}
+
+.step-dots {
+  display: flex; gap: 7px; justify-content: center;
+  margin: 20px 0;
+}
+.step-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--border); transition: all 0.3s;
+}
+.step-dot.done { background: var(--accent); }
+.step-dot.current {
+  background: var(--accent); transform: scale(1.5);
+}
+
+.push-footer { margin-top: 16px; }
+
+/* ============================================================
+   SCREEN 5: FINISH
+   ============================================================ */
+#finish-screen {
+  justify-content: center; align-items: center; text-align: center;
+}
+.finish-icon {
+  width: 56px; height: 56px; background: var(--accent);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  margin-bottom: 24px;
+  animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes pop-in {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.finish-icon svg {
+  width: 26px; height: 26px; stroke: white; fill: none;
+  stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+}
+#finish-screen h2 { font-size: 24px; font-weight: 500; margin-bottom: 10px; }
+#finish-screen .finish-sub {
+  font-size: 15px; color: var(--muted); line-height: 1.6;
+  margin-bottom: 32px; max-width: 280px;
+}
+#finish-screen .btn-outline { width: auto; padding: 0 32px; }
+
+/* === Voice Recording Overlay === */
+.voice-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(45, 45, 45, 0.85);
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  z-index: 1000; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.voice-overlay.active { opacity: 1; pointer-events: all; }
+.voice-wave {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: var(--red); display: flex; align-items: center; justify-content: center;
+  animation: pulse-big 1.5s ease-in-out infinite;
+  margin-bottom: 24px;
+}
+@keyframes pulse-big {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(199, 92, 92, 0.4); transform: scale(1); }
+  50% { box-shadow: 0 0 0 20px rgba(199, 92, 92, 0); transform: scale(1.05); }
+}
+.voice-wave svg { width: 32px; height: 32px; stroke: white; fill: none; stroke-width: 2; }
+.voice-overlay p { color: rgba(255,255,255,0.8); font-size: 15px; margin-bottom: 20px; }
+.voice-stop-btn {
+  padding: 10px 28px; background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 10px;
+  color: white; font-family: inherit; font-size: 14px; cursor: pointer;
+}
+
+/* === Responsive desktop centering === */
+@media (min-width: 520px) {
+  body { display: flex; align-items: center; justify-content: center; background: #E8E6E2; }
+  #app {
+    height: 90vh; max-height: 844px;
+    border-radius: 24px; overflow: hidden;
+    box-shadow: 0 16px 64px rgba(0,0,0,0.1), 0 4px 16px rgba(0,0,0,0.06);
+    background: var(--bg);
+  }
+}
+
+/* === Demo badge === */
+.demo-badge {
+  position: fixed; top: 12px; right: 12px;
+  background: rgba(45,45,45,0.7); color: rgba(255,255,255,0.6);
+  font-size: 10px; padding: 4px 10px; border-radius: 20px;
+  letter-spacing: 0.08em; z-index: 999;
+  font-family: 'Noto Sans SC', sans-serif;
+}
+
+/* === Fade keyframe for step transitions === */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<div class="demo-badge">INTERACTIVE DEMO</div>
+
+<!-- Voice Recording Overlay -->
+<div class="voice-overlay" id="voiceOverlay">
+  <div class="voice-wave">
+    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="23"/>
+      <line x1="8" y1="23" x2="16" y2="23"/>
+    </svg>
+  </div>
+  <p id="voiceStatus">正在听...</p>
+  <button class="voice-stop-btn" id="voiceStopBtn">完成</button>
+</div>
+
+<div id="app">
+
+  <!-- ============================================================
+       SCREEN 1: DUMP — 倒出
+       ============================================================ -->
+  <div class="screen active" id="dump-screen">
+    <div class="logo">
+      <svg viewBox="0 0 28 28" fill="none">
+        <path d="M3 8.5V5a2 2 0 0 1 2-2h3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M19.5 3H23a2 2 0 0 1 2 2v3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M25 19.5V23a2 2 0 0 1-2 2h-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M8.5 25H5a2 2 0 0 1-2-2v-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="14" cy="14" r="3" fill="#2D2D2D"/>
+      </svg>
+      <span>Just This</span>
+    </div>
+    <h2 class="screen-title">你脑子里在转什么？</h2>
+    <p class="screen-sub">全部倒在这里。不用整理，不用排序。</p>
+    <div class="input-area">
+      <textarea id="dumpInput" placeholder="报名创业大赛&#10;选 MVP 方向&#10;回复那个邮件&#10;整理读书笔记&#10;写代码&#10;..."></textarea>
+      <div class="input-hint">
+        <span>一行一件事，越随意越好</span>
+        <span><kbd>⌘</kbd> + <kbd>↵</kbd></span>
+      </div>
+    </div>
+    <div class="input-controls">
+      <button class="voice-btn" id="voiceBtn" title="语音输入">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+      </button>
+      <button class="btn-primary" id="dumpSubmit" disabled>帮我看清</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 2: LOADING
+       ============================================================ -->
+  <div class="screen" id="loading-screen">
+    <div class="logo">
+      <svg viewBox="0 0 28 28" fill="none"><path d="M3 8.5V5a2 2 0 0 1 2-2h3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M19.5 3H23a2 2 0 0 1 2 2v3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M25 19.5V23a2 2 0 0 1-2 2h-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 25H5a2 2 0 0 1-2-2v-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="14" r="3" fill="#2D2D2D"/></svg>
+      <span>Just This</span>
+    </div>
+    <div class="spinner"></div>
+    <p class="loading-text">正在帮你看清全局...</p>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 3: CLARITY — 看清
+       ============================================================ -->
+  <div class="screen" id="clarity-screen">
+    <div class="logo">
+      <svg viewBox="0 0 28 28" fill="none"><path d="M3 8.5V5a2 2 0 0 1 2-2h3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M19.5 3H23a2 2 0 0 1 2 2v3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M25 19.5V23a2 2 0 0 1-2 2h-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 25H5a2 2 0 0 1-2-2v-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="14" r="3" fill="#2D2D2D"/></svg>
+      <span>Just This</span>
+    </div>
+    <h2 class="screen-title">你的全局</h2>
+    <p class="screen-sub">点击任意任务开始，或接受建议</p>
+    <div class="matrix" id="matrix"></div>
+    <div class="rec-card" id="recCard">
+      <div class="rec-label">建议先做</div>
+      <div class="rec-task" id="recTask"></div>
+      <div class="rec-reason" id="recReason"></div>
+      <button class="btn-primary" id="recBtn">就做这个</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 4: PUSH — 推动
+       ============================================================ -->
+  <div class="screen" id="push-screen">
+    <div class="logo">
+      <svg viewBox="0 0 28 28" fill="none"><path d="M3 8.5V5a2 2 0 0 1 2-2h3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M19.5 3H23a2 2 0 0 1 2 2v3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M25 19.5V23a2 2 0 0 1-2 2h-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 25H5a2 2 0 0 1-2-2v-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="14" r="3" fill="#2D2D2D"/></svg>
+      <span>Just This</span>
+    </div>
+    <div class="task-badge" id="pushTaskName"></div>
+    <div class="step-card" id="stepCard">
+      <div class="step-action" id="stepAction"></div>
+      <div class="step-relief" id="stepRelief"></div>
+    </div>
+    <button class="btn-outline" id="stepDoneBtn">做完了 ✓</button>
+    <div class="step-dots" id="stepDots"></div>
+    <div class="push-footer">
+      <button class="btn-text" id="switchTaskBtn">换一件事</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 5: FINISH — 完成
+       ============================================================ -->
+  <div class="screen" id="finish-screen">
+    <div class="logo">
+      <svg viewBox="0 0 28 28" fill="none"><path d="M3 8.5V5a2 2 0 0 1 2-2h3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M19.5 3H23a2 2 0 0 1 2 2v3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M25 19.5V23a2 2 0 0 1-2 2h-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 25H5a2 2 0 0 1-2-2v-3.5" stroke="#9A9A95" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="14" r="3" fill="#2D2D2D"/></svg>
+      <span>Just This</span>
+    </div>
+    <div class="finish-icon">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <h2>你已经启动了。</h2>
+    <p class="finish-sub">去做吧。剩下的事，回来再说。</p>
+    <button class="btn-outline" id="restartBtn">处理下一件事</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   JUST THIS — Core Logic
+   AI-powered task unblocking in 30 seconds.
+   This demo uses a built-in AI simulation for offline use.
+   ============================================================ */
+
+// ── State ──
+let state = {
+  tasks: [],
+  classifiedTasks: null,
+  recommendation: null,
+  selectedTask: null,
+  steps: [],
+  currentStep: 0,
+  totalSteps: 0
+};
+
+// ── DOM refs ──
+const $ = id => document.getElementById(id);
+const screens = {
+  dump: $('dump-screen'),
+  loading: $('loading-screen'),
+  clarity: $('clarity-screen'),
+  push: $('push-screen'),
+  finish: $('finish-screen')
+};
+
+// ── Screen transition ──
+function showScreen(name) {
+  Object.entries(screens).forEach(([key, el]) => {
+    if (key === name) {
+      el.classList.remove('exit-up');
+      el.classList.add('active');
+    } else {
+      if (el.classList.contains('active')) {
+        el.classList.add('exit-up');
+        el.classList.remove('active');
+        setTimeout(() => el.classList.remove('exit-up'), 500);
+      }
+    }
+  });
+}
+
+// ── AI Simulation (built-in intelligence for offline demo) ──
+function classifyTasks(rawTasks) {
+  // Smart keyword-based classification with Chinese understanding
+  const urgentKeywords = ['今天', '马上', '紧急', '急', 'deadline', '报名', '截止', '回复', '邮件', '面试', '提交', '交付', '会议', '约'];
+  const impactKeywords = ['MVP', '方向', '架构', '策略', '选', '决定', '计划', '核心', '主要', '关键', '产品', '创业', '投资', '融资', '商业'];
+  const easyKeywords = ['回复', '邮件', '整理', '打开', '下载', '注册', '报名', '发送', '收藏', '备份'];
+
+  const tasks = rawTasks.map((text, i) => {
+    const t = text.toLowerCase();
+    let urgency = 'low', impact = 'low', ease = 'medium';
+
+    // Urgency detection
+    if (urgentKeywords.some(k => text.includes(k))) urgency = 'high';
+
+    // Impact detection
+    if (impactKeywords.some(k => text.includes(k))) impact = 'high';
+
+    // Ease detection
+    if (easyKeywords.some(k => text.includes(k))) ease = 'easy';
+    if (text.length > 10 || text.includes('研究') || text.includes('分析') || text.includes('学')) ease = 'hard';
+
+    // Determine quadrant
+    let quadrant;
+    if (urgency === 'high' && impact === 'high') quadrant = 'urgent_high_impact';
+    else if (urgency === 'high' && impact === 'low') quadrant = 'urgent_low_impact';
+    else if (urgency === 'low' && impact === 'high') quadrant = 'not_urgent_high_impact';
+    else quadrant = 'not_urgent_low_impact';
+
+    return { id: i + 1, text, quadrant, urgency, impact, ease };
+  });
+
+  // Pick recommendation: priority order 🔴 > ⚡ > 🟡 > 🟢, prefer easy within same level
+  const priority = ['urgent_high_impact', 'urgent_low_impact', 'not_urgent_high_impact', 'not_urgent_low_impact'];
+  let recommended = null;
+  for (const q of priority) {
+    const candidates = tasks.filter(t => t.quadrant === q);
+    if (candidates.length > 0) {
+      // Sort by ease (easy first)
+      candidates.sort((a, b) => {
+        const order = { easy: 0, medium: 1, hard: 2 };
+        return (order[a.ease] || 1) - (order[b.ease] || 1);
+      });
+      recommended = candidates[0];
+      break;
+    }
+  }
+
+  // Generate reason
+  const reasons = {
+    urgent_high_impact: '紧急且影响全局，做完其他事更顺',
+    urgent_low_impact: '有时间压力，快速完成能减轻负担',
+    not_urgent_high_impact: '虽不紧急但影响大，值得优先',
+    not_urgent_low_impact: '启动成本最低，先动起来'
+  };
+
+  return {
+    tasks,
+    recommendation: recommended ? {
+      task_id: recommended.id,
+      reason: reasons[recommended.quadrant] || '这件事启动成本最低'
+    } : null
+  };
+}
+
+function generateSteps(taskText) {
+  // Generate contextual action steps based on task content
+  const stepTemplates = {
+    '报名': [
+      { action: '打开报名页面', relief: '别的都先不管。' },
+      { action: '填写最基本的信息：名字和项目名', relief: '先随便写，后面可以改。' },
+      { action: '点击提交按钮', relief: '完成比完美重要。' }
+    ],
+    '邮件': [
+      { action: '打开邮箱，找到那封邮件', relief: '只看这一封。' },
+      { action: '写两句话回复，不用太长', relief: '简短就好，别纠结措辞。' },
+      { action: '点发送', relief: '发了就不用再想了。' }
+    ],
+    '代码': [
+      { action: '打开编辑器，新建一个文件', relief: '先建文件，别想架构。' },
+      { action: '写第一个函数的函数名和注释', relief: '只写名字，不写实现。' },
+      { action: '写出最简单的实现，能跑就行', relief: '先跑起来再说。' }
+    ],
+    'MVP': [
+      { action: '打开一个空白文档', relief: '先把工具打开。' },
+      { action: '写下你想解决的那个问题，一句话', relief: '不用完美，先写下来。' },
+      { action: '列出最小可做的三个功能', relief: '越少越好。' }
+    ],
+    '整理': [
+      { action: '打开要整理的文件夹或笔记', relief: '先打开就好。' },
+      { action: '花 2 分钟快速扫一遍，标记重要的', relief: '不用细看，标记就好。' },
+      { action: '把标记的内容移到一个新文件夹', relief: '能找到就行。' }
+    ],
+    '学': [
+      { action: '打开教程或文档的第一页', relief: '别想学完，先看第一页。' },
+      { action: '跟着做一个最简单的例子', relief: '抄都行，先动手。' },
+      { action: '用自己的话写下学到的一件事', relief: '一句话就够。' }
+    ]
+  };
+
+  // Match task to template
+  let steps = null;
+  for (const [keyword, template] of Object.entries(stepTemplates)) {
+    if (taskText.includes(keyword)) {
+      steps = template;
+      break;
+    }
+  }
+
+  // Fallback generic steps
+  if (!steps) {
+    steps = [
+      { action: `打开跟"${taskText}"相关的工具或页面`, relief: '别的先不想。' },
+      { action: '做最简单的第一个动作', relief: '不用想太多，先动起来。' },
+      { action: '完成一个最小的可见结果', relief: '有结果就行，不用完美。' }
+    ];
+  }
+
+  return steps;
+}
+
+// ── Screen 1: DUMP ──
+const dumpInput = $('dumpInput');
+const dumpSubmit = $('dumpSubmit');
+
+dumpInput.addEventListener('input', () => {
+  const hasContent = dumpInput.value.trim().length > 0;
+  dumpSubmit.disabled = !hasContent;
+});
+
+// Cmd+Enter shortcut
+dumpInput.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+    e.preventDefault();
+    if (!dumpSubmit.disabled) handleDumpSubmit();
+  }
+});
+
+dumpSubmit.addEventListener('click', handleDumpSubmit);
+
+function handleDumpSubmit() {
+  const raw = dumpInput.value.trim();
+  if (!raw) return;
+
+  // Parse tasks (split by newline, comma, or period)
+  state.tasks = raw
+    .split(/[\n,，。；;]/)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+
+  if (state.tasks.length === 0) return;
+
+  // Show loading
+  showScreen('loading');
+
+  // Simulate AI processing (1-2 seconds)
+  const delay = 800 + Math.random() * 1200;
+  setTimeout(() => {
+    const result = classifyTasks(state.tasks);
+    state.classifiedTasks = result.tasks;
+    state.recommendation = result.recommendation;
+    renderClarity();
+    showScreen('clarity');
+  }, delay);
+}
+
+// ── Voice Input ──
+const voiceBtn = $('voiceBtn');
+const voiceOverlay = $('voiceOverlay');
+const voiceStopBtn = $('voiceStopBtn');
+const voiceStatus = $('voiceStatus');
+let recognition = null;
+let isRecording = false;
+
+voiceBtn.addEventListener('click', toggleVoice);
+voiceStopBtn.addEventListener('click', stopVoice);
+
+function toggleVoice() {
+  if (isRecording) {
+    stopVoice();
+    return;
+  }
+
+  // Check for Web Speech API support
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    // Fallback: show a prompt
+    const fallbackText = prompt('你的浏览器不支持语音输入。\n请手动输入你脑子里在想的事：');
+    if (fallbackText) {
+      dumpInput.value = (dumpInput.value ? dumpInput.value + '\n' : '') + fallbackText;
+      dumpInput.dispatchEvent(new Event('input'));
+    }
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = 'zh-CN';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  let finalTranscript = '';
+
+  recognition.onstart = () => {
+    isRecording = true;
+    voiceBtn.classList.add('recording');
+    voiceOverlay.classList.add('active');
+    voiceStatus.textContent = '正在听...';
+  };
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        finalTranscript += transcript + '\n';
+      } else {
+        interim = transcript;
+      }
+    }
+    voiceStatus.textContent = interim || '正在听...';
+  };
+
+  recognition.onerror = (event) => {
+    console.log('Voice error:', event.error);
+    if (event.error === 'not-allowed') {
+      voiceStatus.textContent = '请允许麦克风权限';
+    }
+  };
+
+  recognition.onend = () => {
+    isRecording = false;
+    voiceBtn.classList.remove('recording');
+    voiceOverlay.classList.remove('active');
+
+    if (finalTranscript.trim()) {
+      const existing = dumpInput.value.trim();
+      dumpInput.value = existing ? existing + '\n' + finalTranscript.trim() : finalTranscript.trim();
+      dumpInput.dispatchEvent(new Event('input'));
+    }
+  };
+
+  recognition.start();
+}
+
+function stopVoice() {
+  if (recognition) {
+    recognition.stop();
+  }
+  isRecording = false;
+  voiceBtn.classList.remove('recording');
+  voiceOverlay.classList.remove('active');
+}
+
+// ── Screen 3: CLARITY ──
+function renderClarity() {
+  const matrix = $('matrix');
+  const quadrants = {
+    urgent_high_impact: { label: '现在做', class: 'q-urgent-high', tasks: [] },
+    urgent_low_impact: { label: '速战速决', class: 'q-urgent-low', tasks: [] },
+    not_urgent_high_impact: { label: '计划做', class: 'q-noturgent-high', tasks: [] },
+    not_urgent_low_impact: { label: '备选', class: 'q-noturgent-low', tasks: [] }
+  };
+
+  // Sort tasks into quadrants
+  state.classifiedTasks.forEach(task => {
+    if (quadrants[task.quadrant]) {
+      quadrants[task.quadrant].tasks.push(task);
+    }
+  });
+
+  // Render matrix
+  matrix.innerHTML = '';
+  Object.entries(quadrants).forEach(([key, q]) => {
+    const div = document.createElement('div');
+    div.className = `quadrant ${q.class}`;
+    div.innerHTML = `
+      <div class="q-header">
+        <span class="q-dot"></span>
+        ${q.label}
+      </div>
+      ${q.tasks.length > 0
+        ? q.tasks.map(t => `
+            <div class="chip ${state.recommendation && t.id === state.recommendation.task_id ? 'recommended' : ''}"
+                 data-task-id="${t.id}"
+                 onclick="selectTask(${t.id})">
+              ${t.text}
+            </div>
+          `).join('')
+        : '<div style="font-size:12px;color:var(--muted);opacity:0.5;">—</div>'
+      }
+    `;
+    matrix.appendChild(div);
+  });
+
+  // Render recommendation card
+  if (state.recommendation) {
+    const recTask = state.classifiedTasks.find(t => t.id === state.recommendation.task_id);
+    $('recTask').textContent = recTask ? recTask.text : '';
+    $('recReason').textContent = state.recommendation.reason;
+    $('recBtn').onclick = () => selectTask(state.recommendation.task_id);
+  }
+}
+
+// ── Select task → Push ──
+function selectTask(taskId) {
+  const task = state.classifiedTasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  state.selectedTask = task;
+  state.steps = generateSteps(task.text);
+  state.currentStep = 0;
+  state.totalSteps = state.steps.length;
+
+  $('pushTaskName').textContent = task.text;
+  renderStep();
+  showScreen('push');
+}
+
+// ── Screen 4: PUSH ──
+function renderStep() {
+  const step = state.steps[state.currentStep];
+  const card = $('stepCard');
+
+  // Animate card transition
+  card.classList.add('entering');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      $('stepAction').textContent = step.action;
+      $('stepRelief').textContent = step.relief;
+      card.classList.remove('entering');
+    });
+  });
+
+  // Render dots
+  const dots = $('stepDots');
+  dots.innerHTML = '';
+  for (let i = 0; i < state.totalSteps; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'step-dot';
+    if (i < state.currentStep) dot.classList.add('done');
+    if (i === state.currentStep) dot.classList.add('current');
+    dots.appendChild(dot);
+  }
+
+  // Update button text
+  $('stepDoneBtn').textContent = state.currentStep === state.totalSteps - 1
+    ? '完成 ✓'
+    : '做完了 ✓';
+}
+
+$('stepDoneBtn').addEventListener('click', () => {
+  state.currentStep++;
+  if (state.currentStep >= state.totalSteps) {
+    // Show finish screen
+    showScreen('finish');
+  } else {
+    renderStep();
+  }
+});
+
+// Switch task → back to clarity
+$('switchTaskBtn').addEventListener('click', () => {
+  showScreen('clarity');
+});
+
+// ── Screen 5: FINISH ──
+$('restartBtn').addEventListener('click', () => {
+  // Reset state
+  state = {
+    tasks: [],
+    classifiedTasks: null,
+    recommendation: null,
+    selectedTask: null,
+    steps: [],
+    currentStep: 0,
+    totalSteps: 0
+  };
+  dumpInput.value = '';
+  dumpSubmit.disabled = true;
+  showScreen('dump');
+});
+
+// ── Auto-focus textarea on load ──
+window.addEventListener('load', () => {
+  setTimeout(() => dumpInput.focus(), 500);
+});
+</script>
+</body>
+</html>
